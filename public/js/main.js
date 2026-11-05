@@ -26,6 +26,9 @@ import { Remote, tvMode } from 'common/tv.js';
 import { createTogether } from 'layersharedsession/together.js';
 import { roomFromUrl } from 'layersharedsession/room.js';
 
+/** @typedef {import('common/access.js').Access} Access */
+/** @typedef {import('layersharedsession/together.js').Together} Together */
+
 const params = new URLSearchParams(location.search);
 // The TV app's page (?tv=emulate: as if, in any browser).
 const tv = tvMode();
@@ -41,7 +44,7 @@ if (params.get('xr') === 'emulate') {
     xrDevice.installRuntime({ forceInstall: true });
     console.info(`${ROOM.id}: IWER WebXR emulation installed (Meta Quest 3)`);
   } catch (err) {
-    console.warn(`${ROOM.id}: no WebXR emulation: ${err.message}`);
+    console.warn(`${ROOM.id}: no WebXR emulation: ${/** @type {Error} */ (err).message}`); // import()'s, or IWER's
   }
 }
 
@@ -81,14 +84,22 @@ const leadsTo = way.hallway ? 'Hallway' : way.label.replace(/^← /, '');
 /**
  * Where piece i on the walls leads, with the way back to this room (common's hallLink: back in
  * front of it, ?from=<its id>), named by its title, and the shared session's room.
+ * @param {number} i
  */
 function pieceUrl(i) {
   const p = ROOM.pieces[i];
-  return hallLink({ id: p.id, url: p.link }, { here: location.href, name: ROOM.title, room: together?.room ?? null });
+  return hallLink({ id: p.id, url: /** @type {string} */ (p.link) }, { here: location.href, name: ROOM.title, room: together?.room ?? null }); // asked only of a piece with a link
 }
 
+/** @type {Together | null} */
 let together = null; // the shared session, made once the scene is (below)
 let leftBy = -1; // the piece the visitor went by, else -1 (the doorway)
+/**
+ * Typed here (as controls is) for the handlers set on it below: in a JS file, tsc reads one set at
+ * the top level on a variable typed by its value alone as a new property of it, its parameters
+ * untyped.
+ * @type {Overlay}
+ */
 const overlay = new Overlay(ROOM, way, {
   href: () => leaveUrl(way, together?.room ?? null),
   pieceHref: pieceUrl,
@@ -99,6 +110,7 @@ const overlay = new Overlay(ROOM, way, {
   tv,
 });
 
+/** @type {THREE.WebGLRenderer} */
 let renderer;
 try {
   renderer = new THREE.WebGLRenderer({ antialias: true });
@@ -114,7 +126,7 @@ renderer.xr.setReferenceSpaceType('local-floor');
 renderer.domElement.setAttribute('role', 'img');
 const onWalls = ROOM.pieces.map((p) => p.title).join(', ');
 renderer.domElement.setAttribute('aria-label', `${ROOM.title}: a floor, four walls and a ceiling, a window onto the afternoon sky, ${onWalls ? '' : 'and '}the doorway back to the ${leadsTo}${onWalls ? `, and on the walls: ${onWalls}` : ''}`);
-document.getElementById('app').append(renderer.domElement);
+/** @type {HTMLElement} */ (document.getElementById('app')).append(renderer.domElement); // index.html's
 const anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
 setAnisotropy(anisotropy);
 
@@ -147,6 +159,7 @@ room.loadPictures().then(() => {
   pictured = true;
 });
 
+/** Typed for the handlers set on it below, as overlay is. @type {Controls} */
 const controls = new Controls({ renderer, camera, rig, scene, dom: renderer.domElement, layout: L });
 const nav = loadNav();
 controls.setNav(nav);
@@ -156,7 +169,10 @@ controls.setNav(nav);
 let access = loadAccess();
 const motion = motionQuery();
 let reduce = reduceMotion(access, motion);
-/** With less motion, a fade of a few tenths of a second is a blink. */
+/**
+ * With less motion, a fade of a few tenths of a second is a blink.
+ * @param {number} seconds
+ */
 const blink = (seconds) => (reduce ? 0.08 : seconds);
 const fade = new Fade(camera, 1);
 const vignette = new Vignette(camera, access.vignette);
@@ -177,11 +193,11 @@ function go(piece = -1) {
   if (leaving) return;
   leaving = true;
   leftBy = piece;
-  const url = piece >= 0 ? pieceUrl(piece) : leaveUrl(way, together.room);
+  const url = piece >= 0 ? pieceUrl(piece) : leaveUrl(way, /** @type {Together} */ (together).room); // made by now (below)
   // Leave the shared session now, so the others see the visitor go at once (the link carries its
   // room on): the fade, and then until it is left (half a second at most), give the leaving message
   // time to go out.
-  const left = Promise.race([together.pause(), new Promise((r) => setTimeout(r, 500))]);
+  const left = Promise.race([/** @type {Together} */ (together).pause(), new Promise((r) => setTimeout(r, 500))]); // made by now
   fade.to(1, blink(renderer.xr.isPresenting ? 0.3 : 0.4), () => left.then(() => location.assign(url)));
   // Still here a while later (the navigation was stopped or failed): come back in.
   clearTimeout(leaveTimer);
@@ -194,7 +210,7 @@ function arrive() {
   clearTimeout(leaveTimer);
   const s = leftBy >= 0 ? pieceSpawn(L, leftBy) : doorSpawn(L);
   controls.setPose(s.x, s.z, s.yaw);
-  together.resume();
+  /** @type {Together} */ (together).resume(); // made by now (below)
   fade.to(0, blink(0.6));
 }
 
@@ -204,7 +220,7 @@ window.addEventListener('pageshow', (e) => {
   arrive();
 });
 // Leaving the page another way (a link, the address bar, closing it): leave the session too.
-window.addEventListener('pagehide', () => together.pause());
+window.addEventListener('pagehide', () => /** @type {Together} */ (together).pause()); // made by now (below)
 
 // On a screen, choosing the doorway walks up to it and through; with less motion, straight through.
 controls.onDoor = (how) => {
@@ -244,6 +260,7 @@ function stepBack() {
   return false;
 }
 
+/** @type {Remote | null} */
 let remote = null;
 if (tv) {
   controls.aimMiddle = true;
@@ -291,7 +308,7 @@ const SESSION_INIT = { optionalFeatures: ['local-floor', 'bounded-floor', 'hand-
 let entering = false;
 async function enterVR() {
   if (renderer.xr.isPresenting) {
-    await renderer.xr.getSession().end();
+    await /** @type {XRSession} */ (renderer.xr.getSession()).end(); // presenting: there is one
     return;
   }
   if (entering || !navigator.xr) return;
@@ -301,7 +318,7 @@ async function enterVR() {
     await renderer.xr.setSession(session);
   } catch (err) {
     console.error(err);
-    overlay.toast(`Could not start VR: ${err.message}`, 6);
+    overlay.toast(`Could not start VR: ${/** @type {Error} */ (err).message}`, 6); // requestSession's DOMException, or an Error
   } finally {
     entering = false;
   }
@@ -352,17 +369,21 @@ function showPanel() {
 showPanel();
 /** Starts a shared session, or leaves the one this is in. */
 function toggleSession() {
-  if (together.room) {
-    together.stop();
+  if (/** @type {Together} */ (together).room) { // made by now (below)
+    /** @type {Together} */ (together).stop();
     overlay.toast('You left the shared session');
   } else {
-    together.start();
+    /** @type {Together} */ (together).start();
     overlay.toast(tv ? 'Shared session started: the card (Menu) shows the link that brings others in here' : 'Shared session started: Copy invite link to bring others in here', 5);
   }
 }
-/** A VR movement choice ('move' or 'turn'), kept for here and the hallway (common/nav.js). */
+/**
+ * A VR movement choice ('move' or 'turn'), kept for here and the hallway (common/nav.js).
+ * @param {string} key
+ * @param {string} value
+ */
 function choose(key, value) {
-  nav[key] = value;
+  /** @type {Record<string, string>} */ (nav)[key] = value; // a field of it and its value, as the panel and the overlay name them
   controls.setNav(nav);
   saveNav(nav);
   showPanel();
@@ -377,7 +398,7 @@ controls.onPanel = (id) => {
     return;
   }
   const [key, value] = id.split(':');
-  if (key === 'motion') setAccess({ motion: value });
+  if (key === 'motion') setAccess({ motion: /** @type {Access['motion']} */ (value) }); // one of the panel's Motion choices
   else if (key === 'vignette' || key === 'seated') setAccess({ [key]: value === 'on' });
   else choose(key, value);
 };
@@ -436,13 +457,16 @@ if (invitedRoom) together.start(invitedRoom);
  */
 function applyAccess() {
   reduce = reduceMotion(access, motion);
-  controls.reduceMotion = together.reduceMotion = reduce;
+  controls.reduceMotion = /** @type {Together} */ (together).reduceMotion = reduce; // made by now (above)
   document.documentElement.classList.toggle('reduce-motion', reduce);
   vignette.enabled = access.vignette;
   controls.setEyeLift(eyeLift(access));
   showPanel();
 }
-/** A setting changed, on the panel or in the card: applied, and kept for every site on the origin. */
+/**
+ * A setting changed, on the panel or in the card: applied, and kept for every site on the origin.
+ * @param {Partial<Access>} change
+ */
 function setAccess(change) {
   access = { ...access, ...change };
   saveAccess(access); // false when storage is blocked: they then last this visit
@@ -467,13 +491,14 @@ const head = new THREE.Vector3();
 let last = performance.now();
 let time = 0; // what moves on its own (the doorway's veil) goes by this
 
+/** @param {number} dt seconds since the frame before */
 function step(dt) {
   if (!reduce) time += dt;
   controls.update(dt);
   vignette.update(dt, controls.moveSpeed, controls.turnRate, renderer.xr.isPresenting);
   camera.getWorldPosition(head);
   room.update(time, dt, head, controls.hoverDoor);
-  together.update(performance.now());
+  /** @type {Together} */ (together).update(performance.now()); // made by now (above)
   room.panel.setHover(controls.hoverPanel);
   // The dot: a gamepad's aim, or on a TV the remote's OK while walking.
   overlay.setAim((controls.padActive || (remote !== null && !remote.inCard)) && !renderer.xr.isPresenting, !!controls.hover);

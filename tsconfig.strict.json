@@ -1,10 +1,11 @@
 {
-  // The next step: the files that pass `strict`, a file at a time (tsconfig.json checks them all
-  // without it). A file joins `include` when a change makes it pass; what it imports is checked
-  // strictly with it. test/types.test.js runs it too.
+  // The files that pass `strict` (tsconfig.json checks them all without it): in the template,
+  // all of them, named one by one so that a room made from it can list only those of its own that
+  // do. A file joins `include` when a change makes it pass; what it imports is checked strictly
+  // with it. test/types.test.js runs it too.
   "extends": "./tsconfig.json",
   "compilerOptions": {
     "strict": true
   },
-  "include": ["public/js/config.js", "public/js/presence.js", "public/js/room.js", "public/js/controls.js", "public/js/bake.js", "public/js/builder.js", "public/js/preview.js", "public/js/textures.js", "public/js/panel.js", "public/js/scene.js", "public/js/overlay.js", "types/*.d.ts"]
+  "include": ["public/js/config.js", "public/js/presence.js", "public/js/room.js", "public/js/controls.js", "public/js/bake.js", "public/js/builder.js", "public/js/preview.js", "public/js/textures.js", "public/js/panel.js", "public/js/scene.js", "public/js/overlay.js", "public/js/main.js", "types/*.d.ts"]
 }

@@ -112,15 +112,14 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   unchanged. `test/types.test.js` runs tsc, so `npm test` and the Pages workflow do, and fails
   rather than skips without TypeScript. What TypeScript's DOM library leaves out (WebKit's
   fullscreen names, `window.__room`, `window.roomXrGranted`) is in `types/globals.d.ts`, never
-  served. `strict` comes a file at a time: `tsconfig.strict.json` (it, with `strict` on) includes
-  only the files that pass it, so far all but `main.js` (`config.js`, `presence.js`, `room.js`,
-  `controls.js`, `bake.js`, `builder.js`, `preview.js`, `textures.js`, `panel.js`, `scene.js` and
-  `overlay.js`), and `test/types.test.js` runs it too. A file joins its `include` when a change
-  makes it pass; what an included file imports is checked strictly with it. `main.js` still has
-  many errors with it, mostly untyped variables and parameters. `tools/` and `test/` are
-  `tsconfig.node.json`'s (it, with `@types/node`, of Node 22, and the `.d.mts` common's tools come
-  with; not strict), which `test/types.test.js` runs too. Tests of `overlay.js`, on the fake page
-  of `test/helpers/dom.js`, reach the fakes' own `findAll` and `fire` through its `fake()`.
+  served. `strict` came a file at a time, and every file in `public/js/` passes it now:
+  `tsconfig.strict.json` (it, with `strict` on) names each in its `include`, not as `public/js/*.js`
+  nor with `strict` in `tsconfig.json`, so that art's and video's copies can leave out their own
+  files that don't pass yet, and `test/types.test.js` runs it too. A new file here goes in that
+  `include`, passing it; what an included file imports is checked strictly with it. `tools/` and
+  `test/` are `tsconfig.node.json`'s (it, with `@types/node`, of Node 22, and the `.d.mts` common's
+  tools come with; not strict), which `test/types.test.js` runs too. Tests of `overlay.js`, on the
+  fake page of `test/helpers/dom.js`, reach the fakes' `findAll` and `fire` through its `fake()`.
 - Scripted testing: `window.__room` (THREE, renderer, scene, camera, rig, room, layout, controls,
   overlay, fade, vignette, xrDevice, go, enterVR, together, remote, tv, way, visit, setAccess, access,
   `preview()`, `social()`, `tick(dt, n)`, `ready`, true once the pieces' pictures have loaded or

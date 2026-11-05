@@ -188,13 +188,12 @@ IPv4 (`npm start -- --host 127.0.0.1`).
 `npm test` type-checks `public/js/` with TypeScript, from the modules' JSDoc (`tsconfig.json`:
 `allowJs`, `checkJs`, `noEmit`), against three.js's types and common's and the shared session's.
 Nothing is built: the page is served as it is, and the import map stays. What TypeScript's DOM
-library leaves out is in `types/globals.d.ts`. `strict` comes a file at a time:
-`tsconfig.strict.json` checks only the files that pass it (so far all but `main.js`: `config.js`,
-`presence.js`, `room.js`, `controls.js`, `bake.js`, `builder.js`, `preview.js`, `textures.js`,
-`panel.js`, `scene.js` and `overlay.js`), and `npm test` runs it too. A file joins its `include`
-when a change makes it pass. `tools/` and `test/`, which run in Node, are checked too, with Node's
-types (`tsconfig.node.json`: `@types/node`, of Node 22, and the types common's tools come with),
-but not yet with `strict`.
+library leaves out is in `types/globals.d.ts`. `strict` came a file at a time, and every one passes
+it now: `tsconfig.strict.json` checks them, each named in its `include`, and `npm test` runs it
+too. A room made from this one can list there only those of its own files that pass, and add the
+rest as a change makes them pass. `tools/` and `test/`, which run in Node, are checked too, with
+Node's types (`tsconfig.node.json`: `@types/node`, of Node 22, and the types common's tools come
+with), but not yet with `strict`.
 
 To try the way in and out locally, serve the Hallway's checkout as well (on 8088) and open the room
 as its door would:
