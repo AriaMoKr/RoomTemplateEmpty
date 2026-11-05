@@ -1,19 +1,28 @@
-// The hallway's public/js/builder.js, as it is: the room's static geometry in world coordinates,
-// subdivided quads and boxes, each vertex with an albedo, so bake.js can light them per vertex. One
-// Builder becomes one mesh (one draw call).
+// The hallway's public/js/builder.js, with JSDoc types for strict: the room's static geometry in
+// world coordinates, subdivided quads and boxes, each vertex with an albedo, so bake.js can light
+// them per vertex. One Builder becomes one mesh (one draw call).
 import * as THREE from 'three';
 
+/** @type {(a: number[], b: number[]) => number[]} */
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+/** @type {(a: number[], b: number[]) => number} */
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+/** @type {(a: number[]) => number} */
 const length = (a) => Math.hypot(a[0], a[1], a[2]);
 
 export class Builder {
   constructor() {
+    /** Its vertices' positions, x, y, z each. @type {number[]} */
     this.positions = [];
+    /** Their normals, x, y, z each. @type {number[]} */
     this.normals = [];
+    /** Their texture coordinates, u, v each. @type {number[]} */
     this.uvs = [];
+    /** Their albedo, r, g, b each. @type {number[]} */
     this.albedo = [];
+    /** Its triangles, three vertices' indices each. @type {number[]} */
     this.indices = [];
+    /** Its vertices' colours once lit, drawn instead of the albedo. @type {Float32Array | null} */
     this.colors = null; // filled by bake()
   }
 
@@ -25,6 +34,10 @@ export class Builder {
    * A rectangle from corner o along u and v, subdivided into cells of at most `seg` metres.
    * Its front faces u × v; `normal` flips it to face that way instead. Texture coordinates are
    * `uv(point)` when given (world-mapped surfaces), else 0…1 along u and v.
+   * @param {number[]} o
+   * @param {number[]} u
+   * @param {number[]} v
+   * @param {{ seg?: number, normal?: number[] | null, uv?: ((p: number[]) => number[]) | null, albedo?: number[] }} [options]
    */
   quad(o, u, v, { seg = 0.3, normal = null, uv = null, albedo = [1, 1, 1] } = {}) {
     let n = cross(u, v);

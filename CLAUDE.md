@@ -113,12 +113,12 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   rather than skips without TypeScript. What TypeScript's DOM library leaves out (WebKit's
   fullscreen names, `window.__room`, `window.roomXrGranted`) is in `types/globals.d.ts`, never
   served. `strict` comes a file at a time: `tsconfig.strict.json` (it, with `strict` on) includes
-  only the files that pass it, `config.js`, `presence.js`, `room.js`, `controls.js` and `bake.js`
-  so far, and `test/types.test.js` runs it too. A file joins its `include` when a change makes it
-  pass; what an included file imports is checked strictly with it. The rest has a few hundred
-  errors with it, mostly untyped parameters and values that may be null (a canvas's 2D context).
-  `tools/` and `test/` are `tsconfig.node.json`'s (it, with `@types/node`, of Node 22, and the
-  `.d.mts` common's tools come with; not strict), which `test/types.test.js` runs too.
+  only the files that pass it, `config.js`, `presence.js`, `room.js`, `controls.js`, `bake.js` and
+  `builder.js` so far, and `test/types.test.js` runs it too. A file joins its `include` when a
+  change makes it pass; what an included file imports is checked strictly with it. The rest has a
+  few hundred errors with it, mostly untyped parameters and values that may be null (a canvas's 2D
+  context). `tools/` and `test/` are `tsconfig.node.json`'s (it, with `@types/node`, of Node 22,
+  and the `.d.mts` common's tools come with; not strict), which `test/types.test.js` runs too.
 - Scripted testing: `window.__room` (THREE, renderer, scene, camera, rig, room, layout, controls,
   overlay, fade, vignette, xrDevice, go, enterVR, together, remote, tv, way, visit, setAccess, access,
   `preview()`, `social()`, `tick(dt, n)`, `ready`, true once the pieces' pictures have loaded or
