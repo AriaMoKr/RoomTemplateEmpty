@@ -1,15 +1,26 @@
-// The hallway's public/js/bake.js, as it is: lighting baked into vertex colours once, when the room
-// is built (its lamps, the window's daylight, the doorway's glow), a hemisphere of bounced light and
-// darkening into the corners. Nothing is lit per frame, so the room costs a headset only its textures
-// (unlit materials, no real-time lights or shadows).
+// The hallway's public/js/bake.js, with JSDoc types for strict: lighting baked into vertex colours
+// once, when the room is built (its lamps, the window's daylight, the doorway's glow), a hemisphere
+// of bounced light and darkening into the corners. Nothing is lit per frame, so the room costs a
+// headset only its textures (unlit materials, no real-time lights or shadows).
 
 /**
  * @typedef {{ p: number[], c: number[], i: number, r: number, wrap?: number }} Light
  *   p: position; c: linear colour; i: intensity; r: the distance at which it has fallen to half;
  *   wrap: how far round the side of a surface it reaches (0 = only what faces it)
+ * @typedef {{ lights: Light[], sky: number[], ground: number[] }} Env
+ *   what lights the room (scene.js's): its lights, and the bounced light (linear RGB) on a surface
+ *   facing up (sky) and on one facing down (ground), mixed between them for the rest
+ * @typedef {(p: number[], n: number[]) => number} Occlusion
+ *   how open point p with normal n is: 1 in the open, less into the corners
  */
 
-/** Light (linear RGB) arriving at point p with normal n. Writes into out. */
+/**
+ * Light (linear RGB) arriving at point p with normal n. Writes into out.
+ * @param {number[]} p
+ * @param {number[]} n
+ * @param {Env} env
+ * @param {number[]} [out]
+ */
 export function lightAt(p, n, { lights, sky, ground }, out = [0, 0, 0]) {
   const h = 0.5 + 0.5 * n[1];
   let r = ground[0] + (sky[0] - ground[0]) * h;
@@ -35,6 +46,13 @@ export function lightAt(p, n, { lights, sky, ground }, out = [0, 0, 0]) {
 
 /**
  * Fills builder.colors with albedo × light, times occlusion(p, n) (1 = open, less in corners).
+ * Returns the builder: a Builder (builder.js), or anything with its positions, normals, albedo and
+ * colors.
+ * @template {{ positions: number[], normals: number[], albedo: number[], colors: Float32Array | null }} B
+ * @param {B} builder
+ * @param {Env} env
+ * @param {Occlusion | null} [occlusion]
+ * @returns {B}
  */
 export function bake(builder, env, occlusion = null) {
   const { positions: P, normals: N, albedo: A } = builder;
@@ -56,6 +74,10 @@ export function bake(builder, env, occlusion = null) {
 /**
  * Occlusion for a box-shaped room: each vertex darkens near the room's planes that meet its own
  * surface at an angle (the floor near the walls, a wall near the floor, ceiling and other walls).
+ * @param {{ x0: number, x1: number, y0: number, y1: number, z0: number, z1: number }} box
+ * @param {{ strength?: number, reach?: number }} [o] strength: how much darker right at a plane;
+ *   reach: how far from it that falls to 1/e, in metres
+ * @returns {Occlusion}
  */
 export function boxOcclusion({ x0, x1, y0, y1, z0, z1 }, { strength = 0.38, reach = 0.32 } = {}) {
   const planes = [
