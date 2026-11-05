@@ -11,10 +11,21 @@ export const GOLD = '#e0bb72';
 const ENAMEL = '#14231f';
 
 let anisotropy = 1;
+/**
+ * The anisotropic filtering of the textures made from now on (main.js sets it from the renderer's,
+ * up to 8).
+ * @param {number} n
+ */
 export function setAnisotropy(n) {
   anisotropy = n;
 }
 
+/**
+ * A new canvas, w × h. It always has a 2D context, so the painters here take getContext('2d')'s
+ * as one, never null (as outside's).
+ * @param {number} w
+ * @param {number} h
+ */
 function canvas(w, h) {
   const c = document.createElement('canvas');
   c.width = w;
@@ -22,7 +33,10 @@ function canvas(w, h) {
   return c;
 }
 
-/** A seeded random number generator (mulberry32, the hallway's). */
+/**
+ * A seeded random number generator (mulberry32, the hallway's).
+ * @param {number} seed
+ */
 export function rng(seed) {
   return () => {
     seed = (seed + 0x6d2b79f5) | 0;
@@ -32,6 +46,11 @@ export function rng(seed) {
   };
 }
 
+/**
+ * A canvas as an sRGB texture, repeating when `repeat`, with the anisotropy set (setAnisotropy).
+ * @param {HTMLCanvasElement} c
+ * @param {{ repeat?: boolean }} [o]
+ */
 function texture(c, { repeat = false } = {}) {
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
@@ -40,7 +59,20 @@ function texture(c, { repeat = false } = {}) {
   return t;
 }
 
-/** Soft blotches, for plaster and grain (the hallway's). */
+/**
+ * Soft blotches, for plaster and grain (the hallway's): `count` of them in the rectangle at x0, y0,
+ * w × h, about `size` across.
+ * @param {CanvasRenderingContext2D} g
+ * @param {() => number} r
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} w
+ * @param {number} h
+ * @param {number} count
+ * @param {string} rgb 'r,g,b'
+ * @param {number} alpha
+ * @param {number} size
+ */
 function clouds(g, r, x0, y0, w, h, count, rgb, alpha, size) {
   for (let k = 0; k < count; k++) {
     const cx = x0 + r() * w, cy = y0 + r() * h, rad = size * (0.3 + r());
@@ -52,6 +84,18 @@ function clouds(g, r, x0, y0, w, h, count, rgb, alpha, size) {
   }
 }
 
+/**
+ * Flecks, 1 to 3 pixels: `count` of them in the rectangle at x0, y0, w × h.
+ * @param {CanvasRenderingContext2D} g
+ * @param {() => number} r
+ * @param {number} x0
+ * @param {number} y0
+ * @param {number} w
+ * @param {number} h
+ * @param {number} count
+ * @param {string} rgb 'r,g,b'
+ * @param {number} alpha
+ */
 function speckle(g, r, x0, y0, w, h, count, rgb, alpha) {
   for (let k = 0; k < count; k++) {
     g.fillStyle = `rgba(${rgb},${alpha * r()})`;
@@ -65,7 +109,7 @@ export const FLOOR_TILE = 1.6;
 /** The floor: boards 0.16 m wide running in from the doorway, their ends staggered, with a grain. FLOOR_TILE square. */
 export function floorTexture() {
   const S = 1024, boards = 10, B = S / boards;
-  const c = canvas(S, S), g = c.getContext('2d'), r = rng(23);
+  const c = canvas(S, S), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), r = rng(23);
   for (let i = 0; i < boards; i++) {
     const x0 = i * B;
     // Each board's run is cut once somewhere along the tile, so the joints don't line up.
@@ -109,7 +153,7 @@ export const WALL_TILE = 2;
 /** The walls: plaster, nearly white, faintly mottled. WALL_TILE square. */
 export function wallTexture() {
   const S = 512;
-  const c = canvas(S, S), g = c.getContext('2d'), r = rng(5);
+  const c = canvas(S, S), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), r = rng(5);
   g.fillStyle = '#f7f4ee';
   g.fillRect(0, 0, S, S);
   // Drawn three times across, so blotches at an edge carry on at the other: the canvas repeats.
@@ -130,14 +174,20 @@ export function wallTexture() {
 /** The ceiling: plain plaster, smoother than the walls'. WALL_TILE square. */
 export function ceilingTexture() {
   const S = 256;
-  const c = canvas(S, S), g = c.getContext('2d'), r = rng(7);
+  const c = canvas(S, S), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d')), r = rng(7);
   g.fillStyle = '#f9f7f2';
   g.fillRect(0, 0, S, S);
   speckle(g, r, 0, 0, S, S, 300, '140,130,115', 0.06);
   return texture(c, { repeat: true });
 }
 
-/** A sign's ground: a wooden edge, dark green enamel and a gold line (the hallway's, for the control panel). */
+/**
+ * A sign's ground: a wooden edge, dark green enamel and a gold line (the hallway's, for the control panel).
+ * @param {CanvasRenderingContext2D} g
+ * @param {number} w
+ * @param {number} h
+ * @param {number} inset the wooden edge's width
+ */
 export function enamel(g, w, h, inset) {
   g.fillStyle = '#2b1b10';
   g.fillRect(0, 0, w, h);
@@ -154,10 +204,12 @@ export function enamel(g, w, h, inset) {
 /**
  * The doorway's picture until the Hallway's view of this door has loaded, or when there is none
  * (a Hallway without this door yet): its glow, and the name of where it leads, as outside's.
+ * @param {string} name
+ * @param {string} color the glow, a CSS colour
  */
 export function previewFallback(name, color) {
   const W = 1024, H = 512;
-  const c = canvas(W, H), g = c.getContext('2d');
+  const c = canvas(W, H), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   const grad = g.createRadialGradient(W / 2, H * 0.55, 10, W / 2, H * 0.55, W * 0.6);
   grad.addColorStop(0, color);
   grad.addColorStop(1, '#050403');
@@ -176,10 +228,14 @@ export function previewFallback(name, color) {
   return texture(c);
 }
 
-/** A piece's picture until its image has loaded, or when it cannot be: its title, dim, `aspect` (width ÷ height) wide. */
+/**
+ * A piece's picture until its image has loaded, or when it cannot be: its title, dim, `aspect` (width ÷ height) wide.
+ * @param {string} title
+ * @param {number} aspect
+ */
 export function pictureFallback(title, aspect) {
   const H = 256, W = Math.round(H * Math.min(4, Math.max(0.25, aspect)));
-  const c = canvas(W, H), g = c.getContext('2d');
+  const c = canvas(W, H), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   const grad = g.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#4a4238');
   grad.addColorStop(1, '#2c2620');
@@ -210,7 +266,7 @@ export function labelAtlas(labels) {
   const H = LABEL_PX.height;
   const widths = labels.map((l) => Math.min(LABEL_PX.width, Math.round((H * l.width) / l.height)));
   const W = Math.max(64, ...widths), rows = Math.max(1, labels.length);
-  const c = canvas(W, H * rows), g = c.getContext('2d');
+  const c = canvas(W, H * rows), g = /** @type {CanvasRenderingContext2D} */ (c.getContext('2d'));
   const rects = labels.map((l, i) => {
     const w = widths[i], y = i * H;
     g.save();
