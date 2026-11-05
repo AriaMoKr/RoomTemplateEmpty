@@ -23,7 +23,7 @@ Published at https://ariamokr.github.io/RoomTemplateEmpty/ from `main` of AriaMo
 npm install          # postinstall: common's tools/vendor.mjs copies what vendor.json lists into public/vendor/ (gitignored)
 npm start            # tools/serve.mjs (common's) on config.js's port, 8094
 npm test             # node --test "test/*.test.js", tsc's checks among them (test/types.test.js)
-npm run types        # tsc -p tsconfig.json, tsconfig.strict.json, tsconfig.node.json, alone
+npm run types        # tsc -p tsconfig.json, tsconfig.strict.json, tsconfig.node.json, tsconfig.node.strict.json, alone
 npm run preview      # tools/preview.mjs: public/hallway-preview.jpg and public/social.jpg (headless Chrome)
 ```
 
@@ -118,8 +118,11 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   files that don't pass yet, and `test/types.test.js` runs it too. A new file here goes in that
   `include`, passing it; what an included file imports is checked strictly with it. `tools/` and
   `test/` are `tsconfig.node.json`'s (it, with `@types/node`, of Node 22, and the `.d.mts` common's
-  tools come with; not strict), which `test/types.test.js` runs too. Tests of `overlay.js`, on the
-  fake page of `test/helpers/dom.js`, reach the fakes' `findAll` and `fire` through its `fake()`.
+  tools come with; not strict), and every one passes `strict` too: `tsconfig.node.strict.json` (it,
+  with `strict` on) names each, the same way and for the same reason; `test/types.test.js` runs
+  both. Tests of `overlay.js`, on the fake page of `test/helpers/dom.js`, reach the fakes' `findAll`
+  and `fire` through its `fake()`, an element as the fake it is (also to compare one with those
+  `findAll` passes, which tsc would not compare with the DOM's).
 - Scripted testing: `window.__room` (THREE, renderer, scene, camera, rig, room, layout, controls,
   overlay, fade, vignette, xrDevice, go, enterVR, together, remote, tv, way, visit, setAccess, access,
   `preview()`, `social()`, `tick(dt, n)`, `ready`, true once the pieces' pictures have loaded or

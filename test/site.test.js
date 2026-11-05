@@ -14,11 +14,12 @@ import { fake } from './helpers/dom.js';
 
 const root = join(dirname(fileURLToPath(import.meta.url)), '..', 'public');
 const html = readFileSync(join(root, 'index.html'), 'utf8');
+/** @type {(p: string) => string | undefined} */
 const meta = (p) => html.match(new RegExp(`<meta (?:property|name)="${p}" content="([^"]*)">`))?.[1];
 
 test('the page uses relative URLs only, so it works under any path (GitHub Pages: /<repo>/)', () => {
   const urls = [...html.matchAll(/(?:href|src)="([^"]+)"/g)].map((m) => m[1]).filter((u) => !/^(https?:|data:)/.test(u));
-  const map = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)[1]);
+  const map = JSON.parse(/** @type {RegExpMatchArray} */ (html.match(/<script type="importmap">(.*?)<\/script>/s))[1]); // the page has one
   urls.push(...Object.values(map.imports));
   for (const u of urls) assert.ok(!u.startsWith('/'), `root-relative URL ${u}`);
 });
@@ -28,7 +29,7 @@ test("the view and what is over it are the page's main landmark, and the card is
   assert.ok(main.length > 0, 'no <main>');
   assert.ok(main.includes('id="app"') && main.includes('id="view-overlay"'));
   assert.ok(!main.includes('id="overlay"'));
-  assert.equal(html.match(/<main\b/g).length, 1);
+  assert.equal(/** @type {RegExpMatchArray} */ (html.match(/<main\b/g)).length, 1); // the one above, at least
 });
 
 test('the view is a picture to a screen reader, with words for what it shows', () => {
@@ -47,7 +48,7 @@ test('every client module parses', () => {
 
 test('client modules import only three, the shared packages and each other', () => {
   const shared = /^(common|layersharedsession)\/[a-z-]+\.js$/; // not common/tools/…: those are Node's
-  const { imports } = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)[1]);
+  const { imports } = JSON.parse(/** @type {RegExpMatchArray} */ (html.match(/<script type="importmap">(.*?)<\/script>/s))[1]); // the page has one
   const installed = existsSync(join(root, 'vendor'));
   for (const f of readdirSync(join(root, 'js'))) {
     if (!f.endsWith('.js')) continue;
@@ -64,7 +65,7 @@ test('client modules import only three, the shared packages and each other', () 
 });
 
 test('the import map maps what the page and the shared session load to their copies in vendor/', () => {
-  const { imports } = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)[1]);
+  const { imports } = JSON.parse(/** @type {RegExpMatchArray} */ (html.match(/<script type="importmap">(.*?)<\/script>/s))[1]); // the page has one
   assert.deepEqual(Object.keys(imports).sort(), ['@noble/secp256k1', '@trystero-p2p/core', 'common/', 'layersharedsession/', 'three', 'trystero']);
   for (const url of Object.values(imports)) assert.match(url, /^\.\/vendor\//);
   if (!existsSync(join(root, 'vendor'))) return; // not installed yet
@@ -77,6 +78,7 @@ test('every button of the control panel in 3D is a control on the page too, doin
     const { Overlay } = await import('../public/js/overlay.js');
     const way = { url: 'https://ariamokr.github.io/hallway/?from=x', label: '← Hallway', title: 'Back to the Hallway' };
     const o = new Overlay(ROOM, way);
+    /** @type {string[]} */
     const did = [];
     o.onNav = (k, v) => did.push(`${k}:${v}`);
     o.onAccess = (change) => {
@@ -123,6 +125,7 @@ test("on a TV the remote reaches it all in the card: the session, Wave and the n
     const { Overlay } = await import('../public/js/overlay.js');
     const way = { url: 'https://ariamokr.github.io/hallway/?from=x', label: '← Hallway', title: 'Back to the Hallway' };
     const o = new Overlay(ROOM, way, { tv: true });
+    /** @type {(e: unknown) => boolean} */
     const inCard = (e) => fake(o.card).findAll((c) => c === e).length === 1;
     // common's tv.js Remote has the card (#overlay) for its root: everything is in it, nothing at the foot of the view.
     assert.equal(o.root, document.getElementById('overlay'));
@@ -142,7 +145,7 @@ test("on a TV the remote reaches it all in the card: the session, Wave and the n
     o.setInvite('https://ariamokr.github.io/RoomTemplateEmpty/?room=k3vd-q8hn');
     assert.equal(o.invite.hidden, true);
     assert.ok(inCard(o.inviteText));
-    assert.equal(o.inviteText.textContent, 'To join from a phone or a computer, open ariamokr.github.io/RoomTemplateEmpty/?room=k3vd-q8hn');
+    assert.equal(/** @type {HTMLElement} */ (o.inviteText).textContent, 'To join from a phone or a computer, open ariamokr.github.io/RoomTemplateEmpty/?room=k3vd-q8hn'); // on a TV, there is one
     o.setTogether(false);
     assert.equal(o.wave.hidden, true);
     assert.equal(o.together.hidden, true);
@@ -181,7 +184,13 @@ test("on a TV the remote reaches it all in the card: the session, Wave and the n
   }
 });
 
-/** A JPEG's width and height, from its start-of-frame marker. */
+/** @typedef {{ width: number, height: number }} Size a picture's, in pixels */
+
+/**
+ * A JPEG's width and height, from its start-of-frame marker.
+ * @param {string} file
+ * @returns {Size | null} null without one
+ */
 function jpegSize(file) {
   const b = readFileSync(file);
   for (let i = 2; i < b.length;) {
@@ -201,11 +210,11 @@ test("the room's pictures: the Hallway's doorway's, 2:1, and the link previews',
 });
 
 test('a shared link shows the room: its address and its picture, absolute, at the size the page says', () => {
-  for (const p of ['og:url', 'og:image', 'twitter:image']) assert.equal(new URL(meta(p)).protocol, 'https:', p);
+  for (const p of ['og:url', 'og:image', 'twitter:image']) assert.equal(new URL(/** @type {string} */ (meta(p))).protocol, 'https:', p); // the page has each
   assert.equal(meta('og:url'), ROOM.url);
   assert.equal(meta('og:image'), `${ROOM.url}social.jpg`);
   assert.equal(meta('twitter:image'), meta('og:image'));
-  const size = jpegSize(join(root, 'social.jpg'));
+  const size = /** @type {Size} */ (jpegSize(join(root, 'social.jpg'))); // a JPEG has one
   assert.equal(Number(meta('og:image:width')), size.width);
   assert.equal(Number(meta('og:image:height')), size.height);
   assert.equal(meta('twitter:card'), 'summary_large_image');

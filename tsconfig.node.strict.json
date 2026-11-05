@@ -1,0 +1,21 @@
+{
+  // The tools and tests that pass `strict` (tsconfig.node.json checks them all without it): in the
+  // template, all of them, named one by one, as tsconfig.strict.json names public/js/'s, so that a
+  // room made from it can list only those of its own that do. A file joins `include` when a change
+  // makes it pass; what it imports is checked strictly with it. test/types.test.js runs it too.
+  "extends": "./tsconfig.node.json",
+  "compilerOptions": { "strict": true },
+  "include": [
+    "test/config.test.js",
+    "test/helpers/dom.js",
+    "test/pieces.test.js",
+    "test/room.test.js",
+    "test/site.test.js",
+    "test/types.test.js",
+    "test/vendor.test.js",
+    "test/way.test.js",
+    "tools/preview.mjs",
+    "tools/serve.mjs",
+    "types/*.d.ts"
+  ]
+}

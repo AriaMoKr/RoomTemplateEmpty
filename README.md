@@ -193,7 +193,8 @@ it now: `tsconfig.strict.json` checks them, each named in its `include`, and `np
 too. A room made from this one can list there only those of its own files that pass, and add the
 rest as a change makes them pass. `tools/` and `test/`, which run in Node, are checked too, with
 Node's types (`tsconfig.node.json`: `@types/node`, of Node 22, and the types common's tools come
-with), but not yet with `strict`.
+with), and with `strict` the same way (`tsconfig.node.strict.json`, every one named in its
+`include`).
 
 To try the way in and out locally, serve the Hallway's checkout as well (on 8088) and open the room
 as its door would:

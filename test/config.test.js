@@ -12,8 +12,12 @@ import { LINK_PARAMS, VISIT_PARAMS, hallwayUrl } from 'common/door.js';
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 const html = readFileSync(join(here, 'public', 'index.html'), 'utf8');
 const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'));
+/** @type {(p: string) => string | undefined} */
 const meta = (p) => html.match(new RegExp(`<meta (?:property|name)="${p}" content="([^"]*)">`))?.[1];
-/** Text as it is written in the HTML: & < > and " escaped. */
+/**
+ * Text as it is written in the HTML: & < > and " escaped.
+ * @type {(s: string) => string}
+ */
 const asHtml = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
 
 test('its id is a door id and a page id in a shared session: 1–32 of a–z, 0–9 and -', () => {
@@ -22,7 +26,7 @@ test('its id is a door id and a page id in a shared session: 1–32 of a–z, 0�
 });
 
 test('its name, description and sign are there, on one line each', () => {
-  for (const k of ['title', 'description', 'sign']) {
+  for (const k of /** @type {const} */ (['title', 'description', 'sign'])) {
     assert.equal(typeof ROOM[k], 'string', k);
     assert.ok(ROOM[k].trim() && !/\n/.test(ROOM[k]), k);
   }
@@ -37,7 +41,7 @@ test('it is published at an https address ending in /, which no door parameter i
 });
 
 test('its size is in metres, within what the layout takes', () => {
-  for (const k of ['width', 'depth', 'height']) {
+  for (const k of /** @type {const} */ (['width', 'depth', 'height'])) {
     assert.ok(Number.isFinite(ROOM.size[k]), k);
     assert.ok(ROOM.size[k] >= MIN_SIZE[k] && ROOM.size[k] <= MAX_SIZE[k], `${k} ${ROOM.size[k]} outside ${MIN_SIZE[k]}…${MAX_SIZE[k]}`);
   }
@@ -66,7 +70,7 @@ test("its dev server's port is its own: clear of the hallway's, outside's, the s
 });
 
 test('the page says what config.js says: its title, its description and its address, for link previews too', () => {
-  assert.equal(html.match(/<title>([^<]*)<\/title>/)[1], asHtml(ROOM.title));
+  assert.equal(/** @type {RegExpMatchArray} */ (html.match(/<title>([^<]*)<\/title>/))[1], asHtml(ROOM.title)); // the page has one
   assert.equal(meta('description'), asHtml(ROOM.description));
   assert.equal(meta('og:title'), asHtml(ROOM.title));
   assert.equal(meta('og:site_name'), asHtml(ROOM.title));

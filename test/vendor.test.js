@@ -8,12 +8,21 @@ import { join, dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { readList } from 'common/tools/vendor.mjs';
 
+/**
+ * An entry of vendor.json as these read it: either of common's (its Entry: a file, `from`, or a
+ * folder, `dir`), the other's field missing.
+ * @typedef {{ from?: string, dir?: string, to: string, ext?: string, optional?: boolean }} Entry
+ */
+
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
+/** @type {Entry[]} */
 const list = JSON.parse(readFileSync(join(here, 'vendor.json'), 'utf8'));
 const html = readFileSync(join(here, 'public', 'index.html'), 'utf8');
-const { imports } = JSON.parse(html.match(/<script type="importmap">(.*?)<\/script>/s)[1]);
+const { imports } = JSON.parse(/** @type {RegExpMatchArray} */ (html.match(/<script type="importmap">(.*?)<\/script>/s))[1]); // the page has one
 const pkg = JSON.parse(readFileSync(join(here, 'package.json'), 'utf8'));
-const source = (e) => e.from ?? e.dir;
+/** @type {(e: Entry) => string} */
+const source = (e) => /** @type {string} */ (e.from ?? e.dir); // each has one, as the first test checks
+/** @type {(path: string) => string} */
 const packageOf = (path) => path.split('/').slice(0, path.startsWith('@') ? 2 : 1).join('/');
 
 test("the list is in common's form: each entry a file or a folder, from node_modules to public/vendor", () => {
@@ -26,6 +35,7 @@ test("the list is in common's form: each entry a file or a folder, from node_mod
 });
 
 test('it copies everything the import map maps, and IWER for ?xr=emulate', () => {
+  /** @type {(url: string) => boolean} */
   const copied = (url) => {
     const path = url.replace(/^\.\/vendor\//, '');
     return list.some((e) => (e.from ? e.to === path : path.startsWith(`${e.to}/`) || `${path}/` === `${e.to}/`));

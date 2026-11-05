@@ -8,10 +8,12 @@ import { DOOR, EYE, MARGIN, PANEL_BUTTONS, PANEL_PX, castRay, clampWalk, doorCro
 /** @typedef {import('../public/js/room.js').RoomHit} RoomHit */
 
 const L = layoutRoom(ROOM);
+/** @type {(o: number[], d: number[]) => RoomHit} */
 const ray = (o, d) => {
   const n = Math.hypot(...d);
-  return castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, /** @type {RoomHit} */ ({})); // castRay writes every field when a ray meets something
+  return /** @type {RoomHit} */ (castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, /** @type {RoomHit} */ ({}))); // castRay writes every field when a ray meets something, and one from in the room always does
 };
+/** @type {(a: number, b: number, eps?: number) => boolean} */
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 
 test('the layout: the room as config.js sizes it, the doorway in the near wall, the window in its wall', () => {

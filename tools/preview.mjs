@@ -13,6 +13,13 @@ import { join } from 'node:path';
 import { PUBLIC, serve } from './serve.mjs';
 import { launchChrome, sleep } from 'common/tools/chrome.mjs';
 
+/**
+ * What follows `name` on the command line, or `fallback` without it.
+ * @template {string | null} F
+ * @param {string} name
+ * @param {F} fallback
+ * @returns {string | F}
+ */
 const arg = (name, fallback) => {
   const i = process.argv.indexOf(name);
   return i > 0 ? process.argv[i + 1] : fallback;
@@ -29,6 +36,10 @@ try {
   if (!(await page.evaluate('!!window.__room?.ready'))) throw new Error('the room did not load');
   // The doorway's view from the Hallway, if there is one, has a moment to come in.
   await sleep(1500);
+  /**
+   * Writes a picture, `jpeg` (its data: URL), to `name` in out, saying what it is.
+   * @type {(name: string, jpeg: string, about: string) => void}
+   */
   const write = (name, jpeg, about) => {
     const bytes = Buffer.from(jpeg.slice(jpeg.indexOf(',') + 1), 'base64');
     const file = join(out, name);

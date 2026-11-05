@@ -1,8 +1,8 @@
 // The page's modules type-checked as they are served (tsconfig.json: from their JSDoc, nothing
 // built), the files that pass `strict` checked with it (tsconfig.strict.json), and tools/ and
-// test/ with Node's types (tsconfig.node.json), as common's test/types.test.js runs tsc: a failure
-// shows tsc's own output. TypeScript is a devDependency here, so not finding it fails rather than
-// skips.
+// test/ with Node's types (tsconfig.node.json), those that pass `strict` with it too
+// (tsconfig.node.strict.json), as common's test/types.test.js runs tsc: a failure shows tsc's own
+// output. TypeScript is a devDependency here, so not finding it fails rather than skips.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
@@ -12,7 +12,15 @@ import { fileURLToPath } from 'node:url';
 
 const here = join(dirname(fileURLToPath(import.meta.url)), '..');
 
-/** tsc on a project, failing with what it found. */
+/**
+ * What execFileSync throws: an Error with the run's result (spawnSync's), its output as text.
+ * @typedef {Error & import('node:child_process').SpawnSyncReturns<string>} ExecError
+ */
+
+/**
+ * tsc on a project, failing with what it found.
+ * @param {string} project its tsconfig
+ */
 function check(project) {
   let tsc;
   try {
@@ -23,7 +31,7 @@ function check(project) {
   try {
     execFileSync(process.execPath, [tsc, '-p', project, '--pretty', 'false'], { cwd: here, encoding: 'utf8' });
   } catch (e) {
-    assert.fail(`tsc -p ${project}\n${e.stdout}${e.stderr}`);
+    assert.fail(`tsc -p ${project}\n${/** @type {ExecError} */ (e).stdout}${/** @type {ExecError} */ (e).stderr}`); // execFileSync's
   }
 }
 
@@ -32,3 +40,5 @@ test('public/js/ type-checks: tsc -p tsconfig.json finds nothing', () => check('
 test('the files that pass strict still do: tsc -p tsconfig.strict.json finds nothing', () => check('tsconfig.strict.json'));
 
 test("tools/ and test/ type-check with Node's types: tsc -p tsconfig.node.json finds nothing", () => check('tsconfig.node.json'));
+
+test('the tools and tests that pass strict still do: tsc -p tsconfig.node.strict.json finds nothing', () => check('tsconfig.node.strict.json'));

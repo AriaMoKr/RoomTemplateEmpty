@@ -19,13 +19,20 @@ const PIECES = [
 ];
 const room = (pieces = PIECES) => ({ ...ROOM, size: { width: 6, depth: 7, height: 3.2 }, window: /** @type {'left'} */ ('left'), pieces });
 const L = layoutRoom(room());
+/** @type {(a: number, b: number, eps?: number) => boolean} */
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
-/** What a ray from o towards the point t meets. */
+/**
+ * What a ray from o towards the point t meets.
+ * @type {(o: number[], t: number[]) => RoomHit}
+ */
 const ray = (o, t) => {
   const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], n = Math.hypot(...d);
-  return castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, /** @type {RoomHit} */ ({})); // castRay writes every field when a ray meets something
+  return /** @type {RoomHit} */ (castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, /** @type {RoomHit} */ ({}))); // castRay writes every field when a ray meets something, and one from in the room always does
 };
-/** Facing yaw, the way ahead on the floor (room.js: yaw 0 faces -z, positive turns left). */
+/**
+ * Facing yaw, the way ahead on the floor (room.js: yaw 0 faces -z, positive turns left).
+ * @type {(yaw: number) => [number, number]}
+ */
 const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
 
 test('a piece hangs on its wall, at along it to the right facing it, its label under it, or over it hung low', () => {
@@ -75,7 +82,7 @@ test('one walks up to stand in front of it, facing it, and comes back out of it 
     assert.ok(near(fx, -p.nx, 1e-12) && near(fz, -p.nz, 1e-12), `${p.id} faced`);
     assert.ok(near(sx, p.nx, 1e-12) && near(sz, p.nz, 1e-12), `${p.id} faces away`);
     // From in front of it, looking ahead at its height: it.
-    const hit = castRay(L, f.x, p.y, f.z, fx, 0, fz, /** @type {RoomHit} */ ({}));
+    const hit = /** @type {RoomHit} */ (castRay(L, f.x, p.y, f.z, fx, 0, fz, /** @type {RoomHit} */ ({}))); // as ray's above
     assert.deepEqual([hit.kind, hit.piece], ['piece', i], p.id);
   });
 });
@@ -83,6 +90,7 @@ test('one walks up to stand in front of it, facing it, and comes back out of it 
 test('what is wrong with a piece, in words; none with these', () => {
   assert.deepEqual(pieceProblems(room()), []);
   assert.deepEqual(pieceProblems(room([])), []);
+  /** @type {(change: object) => string[]} */
   const one = (change) => pieceProblems(room([{ ...PIECES[0], ...change }]));
   /** @type {[object, RegExp][]} */
   const cases = [
@@ -116,10 +124,10 @@ test('each is on the page too: On the walls, a link where it leads, a button tha
   try {
     const { Overlay } = await import('../public/js/overlay.js');
     const way = { url: 'https://ariamokr.github.io/hallway/?from=x', label: '← Hallway', title: 'Back to the Hallway' };
-    const left = [], walked = [];
+    const left = /** @type {number[]} */ ([]), walked = /** @type {number[]} */ ([]);
     const o = new Overlay(room(), way, { pieceHref: (i) => `https://example.org/${i}`, onLeave: (i) => left.push(i) });
     o.onPiece = (i) => walked.push(i);
-    assert.ok(o.walls && fake(o.card).findAll((c) => c === o.walls).length === 1);
+    assert.ok(o.walls && fake(o.card).findAll((c) => c === fake(o.walls)).length === 1);
     assert.equal(o.walls.getAttribute('aria-labelledby'), 'walls-heading');
     const uses = fake(o.walls).findAll((c) => c.className === 'piece');
     assert.deepEqual(uses.map((u) => [u.tagName, u.textContent]), [['BUTTON', 'Still life'], ['A', 'The studio'], ['BUTTON', 'Low']]);
@@ -186,13 +194,13 @@ test("the hints name the pictures, and on a TV the dot on one says what OK does 
 
 test("a piece's link: where it leads, with the way back named for the room, and back in front of it, the kept way back kept", () => {
   const here = 'https://ariamokr.github.io/art/?room=k3vd-q8hn&tv=emulate';
-  const url = new URL(hallLink({ id: 'studio', url: PIECES[1].link }, { here, name: 'Art', room: 'k3vd-q8hn' }));
+  const url = new URL(hallLink({ id: 'studio', url: /** @type {string} */ (PIECES[1].link) }, { here, name: 'Art', room: 'k3vd-q8hn' })); // the studio has one
   assert.equal(url.origin + url.pathname + url.hash, 'https://example.org/studio/#y');
   assert.equal(url.searchParams.get('load'), 'x');
   const way = wayBack(url.search, 'studio', { origin: url.origin, always: false });
   assert.deepEqual([way?.label, way?.hallway], ['← Art', false]);
   // The place sends the visitor back by it (common's leaveUrl, the room still on it).
-  const back = new URL(way.url);
+  const back = new URL(/** @type {import('common/door.js').WayBack} */ (way).url); // there is one: the line above has its label
   assert.equal(back.href, 'https://ariamokr.github.io/art/?from=studio&room=k3vd-q8hn');
   // main.js: from=studio is a piece, and the address says no way back, so the one kept for the tab stays.
   const visit = readVisit(back.search);
