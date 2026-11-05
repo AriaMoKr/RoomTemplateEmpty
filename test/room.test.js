@@ -5,10 +5,12 @@ import assert from 'node:assert/strict';
 import { ROOM } from '../public/js/config.js';
 import { DOOR, EYE, MARGIN, PANEL_BUTTONS, PANEL_PX, castRay, clampWalk, doorCrossed, doorSpawn, layoutRoom, panelButtonAt, standable } from '../public/js/room.js';
 
+/** @typedef {import('../public/js/room.js').RoomHit} RoomHit */
+
 const L = layoutRoom(ROOM);
 const ray = (o, d) => {
   const n = Math.hypot(...d);
-  return castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, {});
+  return castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, /** @type {RoomHit} */ ({})); // castRay writes every field when a ray meets something
 };
 const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 
@@ -47,7 +49,7 @@ test('one arrives just inside the doorway: where in it they came through, turned
 });
 
 test('the walls stop you, MARGIN from them', () => {
-  const out = {};
+  const out = /** @type {{ x: number, z: number }} */ ({}); // clampWalk writes both
   for (const [x, z, ex, ez] of [
     [-50, -3, L.x0 + MARGIN, -3],
     [50, -3, L.x1 - MARGIN, -3],
@@ -60,7 +62,7 @@ test('the walls stop you, MARGIN from them', () => {
 });
 
 test('the doorway lets you in between its jambs, through to its back, and no further', () => {
-  const out = {};
+  const out = /** @type {{ x: number, z: number }} */ ({}); // clampWalk writes both
   const c = clampWalk(L, 0, -1, 0, 2, out);
   assert.equal(c.x, 0);
   assert.ok(near(c.z, L.door.reveal + 0.1));

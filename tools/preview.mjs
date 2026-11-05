@@ -24,7 +24,7 @@ const server = await serve(PUBLIC);
 const chrome = await launchChrome();
 try {
   const page = await chrome.newPage();
-  await page.goto(`http://127.0.0.1:${server.address().port}/`, 1000);
+  await page.goto(`http://127.0.0.1:${/** @type {import('node:net').AddressInfo} */ (server.address()).port}/`, 1000); // serve's, listening on a port
   for (let i = 0; i < 100 && !(await page.evaluate('!!window.__room?.ready')); i++) await sleep(200);
   if (!(await page.evaluate('!!window.__room?.ready'))) throw new Error('the room did not load');
   // The doorway's view from the Hallway, if there is one, has a moment to come in.

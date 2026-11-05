@@ -22,8 +22,8 @@ Published at https://ariamokr.github.io/RoomTemplateEmpty/ from `main` of AriaMo
 ```bash
 npm install          # postinstall: common's tools/vendor.mjs copies what vendor.json lists into public/vendor/ (gitignored)
 npm start            # tools/serve.mjs (common's) on config.js's port, 8094
-npm test             # node --test "test/*.test.js", tsc's check among them (test/types.test.js)
-npm run types        # tsc -p tsconfig.json, then -p tsconfig.strict.json, alone
+npm test             # node --test "test/*.test.js", tsc's checks among them (test/types.test.js)
+npm run types        # tsc -p tsconfig.json, tsconfig.strict.json, tsconfig.node.json, alone
 npm run preview      # tools/preview.mjs: public/hallway-preview.jpg and public/social.jpg (headless Chrome)
 ```
 
@@ -117,13 +117,14 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   `test/types.test.js` runs it too. A file joins its `include` when a change makes it pass; what an
   included file imports is checked strictly with it. The rest has a few hundred errors with it,
   mostly untyped parameters and values that may be null (a canvas's 2D context). `tools/` and
-  `test/` wait for `@types/node`.
+  `test/` are `tsconfig.node.json`'s (it, with `@types/node`, of Node 22, and the `.d.mts` common's
+  tools come with; not strict), which `test/types.test.js` runs too.
 - Scripted testing: `window.__room` (THREE, renderer, scene, camera, rig, room, layout, controls,
   overlay, fade, vignette, xrDevice, go, enterVR, together, remote, tv, way, visit, setAccess, access,
   `preview()`, `social()`, `tick(dt, n)`, `ready`, true once the pieces' pictures have loaded or
-  failed). A hidden browser pane gets no animation frames:
-  drive it with `tick()`. XR frames under `?xr=emulate` need frames too; headless Chrome (below)
-  has them.
+  failed). A hidden browser pane gets about one animation frame a second: drive it with `tick()`.
+  `?xr=emulate` works there too, slowly, and a walk left under way finishes on its own (one through
+  the doorway leaves for the Hallway).
 - Headless Chrome is common's `tools/chrome.mjs` (`launchChrome`): it writes the fresh profile's
   `Local State` first, so Windows sees no failed logon. Start Chrome for a tool through it, never by
   hand on a new profile.
@@ -138,7 +139,7 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   (a localhost URL goes over adb reverse); the empty room holds 60 fps at 1080p at a pixel ratio of
   2, the budget a room's contents can spend. Other sessions may use the same TV: don't restart its
   app under them.
-- Shared packages, pinned by tag in package.json: AriaMoKr/common (`v0.7.1`: the door contract,
+- Shared packages, pinned by tag in package.json: AriaMoKr/common (`v0.8.4`: the door contract,
   nav, access with the vignette, fade, gamepad, portal, sky, tv, controls, and the tools
   `serve.mjs`, `vendor.mjs`, `chrome.mjs`, and the Pages workflow) and AriaMoKr/layersharedsession
   (`v0.3.0`). Change them there, then move the tag here and `npm install`.

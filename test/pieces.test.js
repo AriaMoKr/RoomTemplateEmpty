@@ -9,6 +9,8 @@ import { ROOM } from '../public/js/config.js';
 import { PIECE, castRay, layoutRoom, pieceFront, pieceProblems, pieceSpawn, standable } from '../public/js/room.js';
 import { installDom } from './helpers/dom.js';
 
+/** @typedef {import('../public/js/room.js').RoomHit} RoomHit */
+
 /** @type {import('../public/js/config.js').Piece[]} */
 const PIECES = [
   { id: 'still-life', wall: 'left', at: 2, y: 1.5, width: 1, height: 0.7, image: 'gallery/still-life.jpg', title: 'Still life', description: 'Pears on a blue cloth.' },
@@ -21,7 +23,7 @@ const near = (a, b, eps = 1e-9) => Math.abs(a - b) <= eps;
 /** What a ray from o towards the point t meets. */
 const ray = (o, t) => {
   const d = [t[0] - o[0], t[1] - o[1], t[2] - o[2]], n = Math.hypot(...d);
-  return castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, {});
+  return castRay(L, o[0], o[1], o[2], d[0] / n, d[1] / n, d[2] / n, /** @type {RoomHit} */ ({})); // castRay writes every field when a ray meets something
 };
 /** Facing yaw, the way ahead on the floor (room.js: yaw 0 faces -z, positive turns left). */
 const ahead = (yaw) => [-Math.sin(yaw), -Math.cos(yaw)];
@@ -73,7 +75,7 @@ test('one walks up to stand in front of it, facing it, and comes back out of it 
     assert.ok(near(fx, -p.nx, 1e-12) && near(fz, -p.nz, 1e-12), `${p.id} faced`);
     assert.ok(near(sx, p.nx, 1e-12) && near(sz, p.nz, 1e-12), `${p.id} faces away`);
     // From in front of it, looking ahead at its height: it.
-    const hit = castRay(L, f.x, p.y, f.z, fx, 0, fz, {});
+    const hit = castRay(L, f.x, p.y, f.z, fx, 0, fz, /** @type {RoomHit} */ ({}));
     assert.deepEqual([hit.kind, hit.piece], ['piece', i], p.id);
   });
 });
@@ -82,6 +84,7 @@ test('what is wrong with a piece, in words; none with these', () => {
   assert.deepEqual(pieceProblems(room()), []);
   assert.deepEqual(pieceProblems(room([])), []);
   const one = (change) => pieceProblems(room([{ ...PIECES[0], ...change }]));
+  /** @type {[object, RegExp][]} */
   const cases = [
     [{ id: 'Still Life' }, /id is not/],
     [{ id: 'hallway' }, /the Hallway's/],

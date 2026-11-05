@@ -1,0 +1,11 @@
+{
+  // tools/ and test/, which run in Node, checked with Node's types (@types/node, of Node 22, the
+  // oldest engines allows) as well as tsconfig.json's DOM (the tests run public/js/'s modules).
+  // common's tools come with their types (its tools/*.d.mts, beside each, which tsc finds through
+  // the package's exports). Not strict, as tsconfig.json is not; test/types.test.js runs it too.
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "types": ["node"]
+  },
+  "include": ["test/**/*.js", "tools/*.mjs", "types/*.d.ts"]
+}

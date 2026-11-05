@@ -174,7 +174,7 @@ You need Node.js 22 or newer.
 ```bash
 npm install       # three.js, common, the shared-session layer, Trystero and IWER, copied into public/vendor/ by common's tools/vendor.mjs from vendor.json
 npm start         # http://localhost:8094/
-npm test          # node --test: the config, where you may walk, the way back's address, the vendor list, the page, and tsc's check of public/js/
+npm test          # node --test: the config, where you may walk, the way back's address, the vendor list, the page, and tsc's checks of public/js/, tools/ and test/
 npm run types     # tsc's checks alone
 npm run preview   # public/hallway-preview.jpg and public/social.jpg, in headless Chrome
 ```
@@ -191,7 +191,9 @@ Nothing is built: the page is served as it is, and the import map stays. What Ty
 library leaves out is in `types/globals.d.ts`. `strict` comes a file at a time:
 `tsconfig.strict.json` checks only the files that pass it (so far `config.js`, `presence.js`,
 `room.js` and `controls.js`), and `npm test` runs it too. A file joins its `include` when a change
-makes it pass. `tools/` and `test/` come later.
+makes it pass. `tools/` and `test/`, which run in Node, are checked too, with Node's types
+(`tsconfig.node.json`: `@types/node`, of Node 22, and the types common's tools come with), but not
+yet with `strict`.
 
 To try the way in and out locally, serve the Hallway's checkout as well (on 8088) and open the room
 as its door would:
@@ -264,8 +266,8 @@ repository's name and the subtitle is the page's description word for word.
 ## Publishing
 
 `.github/workflows/pages.yml` publishes `public/` to GitHub Pages on every push to `main`, after
-the tests (tsc's check among them), through the sites' workflow in
-[AriaMoKr/common](https://github.com/AriaMoKr/common) (`v0.7.1`, on Node 24). Every URL in the page is relative, so it works under any repository's path.
+the tests (tsc's checks among them), through the sites' workflow in
+[AriaMoKr/common](https://github.com/AriaMoKr/common) (`v0.8.4`, on Node 24). Every URL in the page is relative, so it works under any repository's path.
 
 ## License
 
