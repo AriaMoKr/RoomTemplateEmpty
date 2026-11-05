@@ -1,6 +1,7 @@
 // Just enough of a page for overlay.js in Node: elements with attributes, classes, children, text
 // and listeners, the two overlay roots, ResizeObserver, and window's listeners. installDom() puts
-// it on globalThis; the returned function takes it off again.
+// it on globalThis; the returned function takes it off again. fake(e) is an element as the fake it
+// is, for what the DOM's types don't have (findAll, fire).
 
 class Element {
   constructor(tag) {
@@ -100,6 +101,16 @@ class Element {
     walk(this);
     return out;
   }
+}
+
+/**
+ * An element of the page (one overlay.js made, typed as the DOM's) as the fake it is here, for what
+ * only the fake has: findAll, fire.
+ * @param {unknown} e
+ * @returns {any}
+ */
+export function fake(e) {
+  return e;
 }
 
 /** Puts the page on globalThis: document (with #overlay and #view-overlay), ResizeObserver, window's listeners. */

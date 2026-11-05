@@ -7,7 +7,7 @@ import assert from 'node:assert/strict';
 import { hallLink, readVisit, wayBack, withoutVisit } from 'common/door.js';
 import { ROOM } from '../public/js/config.js';
 import { PIECE, castRay, layoutRoom, pieceFront, pieceProblems, pieceSpawn, standable } from '../public/js/room.js';
-import { installDom } from './helpers/dom.js';
+import { fake, installDom } from './helpers/dom.js';
 
 /** @typedef {import('../public/js/room.js').RoomHit} RoomHit */
 
@@ -119,18 +119,18 @@ test('each is on the page too: On the walls, a link where it leads, a button tha
     const left = [], walked = [];
     const o = new Overlay(room(), way, { pieceHref: (i) => `https://example.org/${i}`, onLeave: (i) => left.push(i) });
     o.onPiece = (i) => walked.push(i);
-    assert.ok(o.walls && o.card.findAll((c) => c === o.walls).length === 1);
+    assert.ok(o.walls && fake(o.card).findAll((c) => c === o.walls).length === 1);
     assert.equal(o.walls.getAttribute('aria-labelledby'), 'walls-heading');
-    const uses = o.walls.findAll((c) => c.className === 'piece');
+    const uses = fake(o.walls).findAll((c) => c.className === 'piece');
     assert.deepEqual(uses.map((u) => [u.tagName, u.textContent]), [['BUTTON', 'Still life'], ['A', 'The studio'], ['BUTTON', 'Low']]);
     assert.equal(uses[1].getAttribute('href'), 'https://example.org/1');
     for (const [i, u] of uses.entries()) {
-      const about = o.walls.findAll((c) => c.getAttribute('id') === u.getAttribute('aria-describedby'));
+      const about = fake(o.walls).findAll((c) => c.getAttribute('id') === u.getAttribute('aria-describedby'));
       assert.equal(about[0]?.textContent, PIECES[i].description);
       u.fire('click');
     }
     assert.deepEqual([walked, left], [[0, 2], [1]]);
-    o.back.fire('click');
+    fake(o.back).fire('click');
     assert.deepEqual(left, [1, -1]);
     // The shared session's room comes and goes on its link, as on the way back's.
     o.pieceHref = (i) => `https://example.org/${i}?room=k3vd-q8hn`;

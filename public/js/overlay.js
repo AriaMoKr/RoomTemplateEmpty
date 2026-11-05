@@ -12,8 +12,26 @@
 // to copy a link to: the invite link is shown to type on another device. Fullscreen and Enter VR
 // are not offered there (main.js).
 
+/** @typedef {import('common/nav.js').Nav} Nav */
+/** @typedef {import('common/access.js').Access} Access */
+/** @typedef {'mouse' | 'touch' | 'gamepad' | 'tv' | 'tv-card'} HintKind what the hint is for: a mouse and keys, a touch screen, a gamepad, or a TV's remote, walking or in the card */
+/**
+ * The element a tag names: one of HTML's (HTMLElementTagNameMap) as its own type, else HTMLElement.
+ * @template {string} K
+ * @typedef {K extends keyof HTMLElementTagNameMap ? HTMLElementTagNameMap[K] : HTMLElement} ElementOf
+ */
+
+/**
+ * A new element, `tag`, with `attrs` (its class, its style, or another attribute) and `children`
+ * (elements or text) in it.
+ * @template {string} K
+ * @param {K} tag
+ * @param {Record<string, string>} [attrs]
+ * @param {...(Node | string)} children
+ * @returns {ElementOf<K>}
+ */
 function el(tag, attrs = {}, ...children) {
-  const e = document.createElement(tag);
+  const e = /** @type {ElementOf<K>} */ (document.createElement(tag)); // the element K names
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') e.className = v;
     else if (k === 'style') e.style.cssText = v;
@@ -52,8 +70,8 @@ export class Overlay {
    * @param {boolean} [o.tv] the TV app's page (common's tv.js tvMode)
    */
   constructor(room, way, { href = () => way.url, pieceHref = () => '#', onLeave = () => {}, tv = false } = {}) {
-    this.root = document.getElementById('overlay');
-    this.view = document.getElementById('view-overlay');
+    this.root = /** @type {HTMLElement} */ (document.getElementById('overlay')); // index.html's
+    this.view = /** @type {HTMLElement} */ (document.getElementById('view-overlay')); // index.html's
     this.tv = tv;
     this.href = href;
     this.pieceHref = pieceHref;
@@ -86,7 +104,7 @@ export class Overlay {
     /** (change) accessibility settings changed (common/access.js), such as { motion: 'reduce' } or { seated: true }. @type {(change: Partial<import('common/access.js').Access>) => void} */
     this.onAccess = () => {};
     this.onWave = () => {};
-    /** (name) when the visitor renames themself; returns the name kept. */
+    /** (name) when the visitor renames themself; returns the name kept. @type {(name: string) => string} */
     this.onName = (name) => name;
     this.session = el('button', { class: 'chip', type: 'button' }, 'Start shared session');
     this.session.addEventListener('click', () => this.onSession());
@@ -94,7 +112,16 @@ export class Overlay {
     this.wave = el('button', { class: tv ? 'chip' : 'pill', type: 'button', hidden: '' }, 'Wave');
     this.wave.addEventListener('click', () => this.onWave());
     this.settingsToggle = el('button', { class: 'chip', type: 'button', 'aria-expanded': 'false', 'aria-controls': 'settings' }, 'Settings');
+    /** @type {Map<string, HTMLInputElement>} */
     this.choices = new Map(); // 'move:smooth' → its radio button, 'vignette' → its checkbox
+    /**
+     * Radio buttons in a fieldset named `legend`, one for each [value, label] of `options`:
+     * choosing one calls `apply(key, value)`.
+     * @param {string} key
+     * @param {string} legend
+     * @param {[string, string][]} options
+     * @param {(key: string, value: string) => void} apply
+     */
     const choice = (key, legend, options, apply) => el('fieldset', {}, el('legend', {}, legend), ...options.map(([value, label]) => {
       const input = el('input', { type: 'radio', name: key, value });
       input.addEventListener('change', () => {
@@ -103,6 +130,11 @@ export class Overlay {
       this.choices.set(`${key}:${value}`, input);
       return el('label', {}, input, label);
     }));
+    /**
+     * A checkbox labelled `label` for the setting `key` (onAccess).
+     * @param {string} key
+     * @param {string} label
+     */
     const toggle = (key, label) => {
       const input = el('input', { type: 'checkbox', name: key });
       input.addEventListener('change', () => this.onAccess({ [key]: input.checked }));
@@ -157,6 +189,7 @@ export class Overlay {
       document.documentElement.style.setProperty('--buttons', `${this.buttons.offsetHeight}px`);
       this._placeHint();
     }).observe(this.buttons);
+    /** @type {HintKind} */
     this._how = 'mouse';
     this.pieces = pieces;
     this._hints = pieces.length ? PIECE_HINTS : HINTS;
@@ -165,7 +198,7 @@ export class Overlay {
     addEventListener('resize', () => this._placeHint());
   }
 
-  /** @param {'mouse'|'touch'|'gamepad'|'tv'|'tv-card'} how */
+  /** @param {HintKind} how */
   setHint(how, seconds = 12) {
     this._how = how;
     this._aimShown = false;
@@ -189,6 +222,7 @@ export class Overlay {
    * On a TV, walking: the piece the dot is on (its index in config.js's pieces), else -1. The hint
    * says what OK does there ("OK: <its title>" for one with a link), shown again if it had faded,
    * and faded again when the dot leaves.
+   * @param {number} i
    */
   setAimed(i) {
     if (i === this._aimed) return;
@@ -216,7 +250,7 @@ export class Overlay {
     const s = this.hint.style;
     s.left = s.bottom = s.maxWidth = '';
     let left = Infinity, top = Infinity;
-    for (const b of this.buttons.children) {
+    for (const b of /** @type {HTMLCollectionOf<HTMLButtonElement>} */ (this.buttons.children)) { // all buttons
       if (b.hidden) continue;
       const r = b.getBoundingClientRect();
       left = Math.min(left, r.left);
@@ -243,12 +277,17 @@ export class Overlay {
   }
 
   /** In a shared session (or paused in one, going through the door), or not: its button leaves, or starts one. */
-  setSession(on) {
+  setSession(/** @type {boolean} */ on) {
     const label = on ? 'Leave shared session' : 'Start shared session';
     if (this.session.textContent !== label) this.session.textContent = label;
   }
 
-  /** The settings as they are now: the VR movement choices (common/nav.js) and the accessibility settings (common/access.js). */
+  /**
+   * The settings as they are now: the VR movement choices (common/nav.js) and the accessibility
+   * settings (common/access.js).
+   * @param {Nav} nav
+   * @param {Access} access
+   */
   setChoices({ move, turn }, { motion, vignette, seated }) {
     const on = new Set([`move:${move}`, `turn:${turn}`, `motion:${motion}`]);
     if (vignette) on.add('vignette');
@@ -259,6 +298,9 @@ export class Overlay {
   /**
    * In a shared session (together.js active), or not: how it's going (presence.js statusText), the
    * visitor's name (together.js self), and the Wave button.
+   * @param {boolean} active
+   * @param {string} [status]
+   * @param {{ name: string } | null} [self]
    */
   setTogether(active, status = '', self = null) {
     this.wave.hidden = this.together.hidden = !active;
@@ -269,7 +311,11 @@ export class Overlay {
     this._placeHint();
   }
 
-  /** The shared session's invite link (together.js), or '' when not in one: hides the button. On a TV, the link to type elsewhere. */
+  /**
+   * The shared session's invite link (together.js), or '' when not in one: hides the button. On a
+   * TV, the link to type elsewhere.
+   * @param {string} link
+   */
   setInvite(link) {
     this._inviteLink = link;
     if (this.inviteText) {
@@ -290,13 +336,14 @@ export class Overlay {
     }
   }
 
+  /** The Enter VR button shown, a press calling `onClick`. @param {() => void} onClick */
   showVR(onClick) {
     this.vr.hidden = false;
     this._placeHint();
     this.vr.addEventListener('click', onClick);
   }
 
-  /** In VR, or not: the button's words. */
+  /** In VR, or not: the button's words. @param {boolean} on */
   setVR(on) {
     this.vr.textContent = on ? 'Exit VR' : 'Enter VR';
   }
@@ -312,31 +359,43 @@ export class Overlay {
     }
   }
 
+  /** The Fullscreen button shown, a press calling `onClick`. @param {() => void} onClick */
   showFullscreen(onClick) {
     this.fullscreen.hidden = false;
     this._placeHint();
     this.fullscreen.addEventListener('click', onClick);
   }
 
+  /** In fullscreen, or not: what its button says, and how it looks. @param {boolean} on */
   setFullscreen(on) {
     this.fullscreen.textContent = on ? '✕ Exit fullscreen' : 'Fullscreen';
     this.fullscreen.classList.toggle('on', on);
     this._placeHint();
   }
 
-  /** The dot in the middle of the view that a gamepad aims with; larger and filled on something A would use. */
+  /**
+   * The dot in the middle of the view that a gamepad aims with; larger and filled on something A
+   * would use.
+   * @param {boolean} on
+   * @param {boolean} [hover]
+   */
   setAim(on, hover = false) {
     if (this.dot.hidden !== !on) this.dot.hidden = !on;
     if (this.dot.classList.contains('hover') !== hover) this.dot.classList.toggle('hover', hover);
   }
 
+  /**
+   * A short message, said politely, for `seconds`.
+   * @param {string} text
+   * @param {number} [seconds]
+   */
   toast(text, seconds = 3.5) {
     const t = el('div', { class: 'toast' }, text);
     this.toasts.append(t);
     setTimeout(() => t.remove(), seconds * 1000);
   }
 
-  /** No 3D view: the way back is all there is, and where the pieces lead (the rest are just named). */
+  /** No 3D view: the way back is all there is, and where the pieces lead (the rest are just named); `message` says why. @param {string} message */
   noWebGL(message) {
     this.card.classList.add('alone');
     this.inRoom.remove();
