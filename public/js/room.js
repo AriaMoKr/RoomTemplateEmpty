@@ -116,6 +116,7 @@ export function layoutRoom(room, { doorWidth = DOOR.width, doorHeight = DOOR.hei
     threshold: DOOR.threshold,
   };
   // The window, in the middle of its wall: along its wall `along` (x on the far wall, z on a side wall).
+  /** Which wall: one of the three in the layout's type too, not any string. @type {'left'|'right'|'far'} */
   const wall = room.window === 'far' || room.window === 'right' ? room.window : 'left';
   const length = wall === 'far' ? width : depth;
   const win = {

@@ -114,12 +114,12 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   fullscreen names, `window.__room`, `window.roomXrGranted`) is in `types/globals.d.ts`, never
   served. `strict` comes a file at a time: `tsconfig.strict.json` (it, with `strict` on) includes
   only the files that pass it, `config.js`, `presence.js`, `room.js`, `controls.js`, `bake.js`,
-  `builder.js`, `preview.js`, `textures.js` and `panel.js` so far, and `test/types.test.js` runs it
-  too. A file joins its `include` when a change makes it pass; what an included file imports is
-  checked strictly with it. The rest still has many errors with it, mostly untyped parameters and
-  variables (and `scene.js`'s layout, an `object`). `tools/` and `test/` are `tsconfig.node.json`'s
-  (it, with `@types/node`, of Node 22, and the `.d.mts` common's tools come with; not strict),
-  which `test/types.test.js` runs too.
+  `builder.js`, `preview.js`, `textures.js`, `panel.js` and `scene.js` so far, and
+  `test/types.test.js` runs it too. A file joins its `include` when a change makes it pass; what
+  an included file imports is checked strictly with it. The two left, `main.js` and `overlay.js`,
+  still have many errors with it, mostly untyped parameters and variables. `tools/` and `test/` are
+  `tsconfig.node.json`'s (it, with `@types/node`, of Node 22, and the `.d.mts` common's tools come
+  with; not strict), which `test/types.test.js` runs too.
 - Scripted testing: `window.__room` (THREE, renderer, scene, camera, rig, room, layout, controls,
   overlay, fade, vignette, xrDevice, go, enterVR, together, remote, tv, way, visit, setAccess, access,
   `preview()`, `social()`, `tick(dt, n)`, `ready`, true once the pieces' pictures have loaded or

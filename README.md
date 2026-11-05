@@ -190,9 +190,9 @@ IPv4 (`npm start -- --host 127.0.0.1`).
 Nothing is built: the page is served as it is, and the import map stays. What TypeScript's DOM
 library leaves out is in `types/globals.d.ts`. `strict` comes a file at a time:
 `tsconfig.strict.json` checks only the files that pass it (so far `config.js`, `presence.js`,
-`room.js`, `controls.js`, `bake.js`, `builder.js`, `preview.js`, `textures.js` and `panel.js`),
-and `npm test` runs it too. A file joins its `include` when a change makes it pass. `tools/` and
-`test/`, which run in Node, are checked too, with Node's types (`tsconfig.node.json`:
+`room.js`, `controls.js`, `bake.js`, `builder.js`, `preview.js`, `textures.js`, `panel.js` and
+`scene.js`), and `npm test` runs it too. A file joins its `include` when a change makes it pass.
+`tools/` and `test/`, which run in Node, are checked too, with Node's types (`tsconfig.node.json`:
 `@types/node`, of Node 22, and the types common's tools come with), but not yet with `strict`.
 
 To try the way in and out locally, serve the Hallway's checkout as well (on 8088) and open the room

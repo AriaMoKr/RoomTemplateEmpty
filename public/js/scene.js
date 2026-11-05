@@ -16,6 +16,10 @@ import { viewParams } from 'common/door.js';
 import { openingGeometry, placePortal, portalMaterial, setView } from 'common/portal.js';
 import { SUN_DIR, skyColor, skyMaterial, skyTexture } from 'common/sky.js';
 
+/** @typedef {import('./room.js').Layout} Layout */
+/** The room's walls, facing in from the doorway: the doorway's (near), the far one, and the sides. @typedef {'near' | 'far' | 'left' | 'right'} Wall */
+
+/** A CSS colour ('#rrggbb') as linear RGB. @type {(hex: string) => number[]} */
 const lin = (hex) => {
   const c = new THREE.Color(hex); // three converts sRGB hex to its linear working space
   return [c.r, c.g, c.b];
@@ -35,7 +39,10 @@ const PICTURE = { depth: 2.4, pictureHeight: 3.0, eye: 1.6, horizon: 0.56 };
 /**
  * A wall's own frame: `a` along it (world x on the doorway's and the far wall, z on the side
  * walls), y up, `d` out from it into the room. at(a, y, d) is a point in the world, by(da, dy, dd)
- * a direction, and yaw the turn that faces something made facing +z into the room.
+ * a direction, yaw the turn that faces something made facing +z into the room, and uv(p) a point's
+ * place on the walls' texture.
+ * @param {Layout} L
+ * @param {Wall} wall
  */
 function wallFrame(L, wall) {
   const [A, D, base] = {
@@ -44,17 +51,18 @@ function wallFrame(L, wall) {
     left: [[0, 0, 1], [1, 0, 0], [L.x0, 0, 0]],
     right: [[0, 0, 1], [-1, 0, 0], [L.x1, 0, 0]],
   }[wall];
+  /** @type {(da: number, dy: number, dd: number) => number[]} */
   const by = (da, dy, dd) => [A[0] * da + D[0] * dd, dy, A[2] * da + D[2] * dd];
-  /** @returns {[number, number, number]} */
+  /** @type {(a: number, y: number, d: number) => [number, number, number]} */
   const at = (a, y, d) => {
     const v = by(a, y, d);
     return [base[0] + v[0], v[1], base[2] + v[2]];
   };
-  return { at, by, normal: D, yaw: Math.atan2(D[0], D[2]), uv: (p) => [(A[0] ? p[0] : p[2]) / WALL_TILE, p[1] / WALL_TILE] };
+  return { at, by, normal: D, yaw: Math.atan2(D[0], D[2]), uv: /** @param {number[]} p */ (p) => [(A[0] ? p[0] : p[2]) / WALL_TILE, p[1] / WALL_TILE] };
 }
 
 /**
- * @param {object} L the room's layout (room.js layoutRoom)
+ * @param {Layout} L the room's layout (room.js layoutRoom)
  * @param {object} o
  * @param {{ floor: string, walls: string, ceiling: string, trim: string, light: string }} o.colors config.js's
  * @param {number} o.skyYaw how the sky turns outside the window (config.js)
@@ -78,11 +86,17 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
   lights.push({ p: [0, 1.15, 0.35], c: lin(glow), i: 1.4, r: 0.9, wrap: 0.3 });
   const lighting = { lights, sky: lin('#b3aea2'), ground: lin('#7d7466') };
   const occlusion = boxOcclusion({ x0, x1, y0: 0, y1: H, z0: z1, z1: 0 });
+  /** Bakes a builder's light (bake.js's bake) and gives back its geometry. @type {(builder: Builder) => THREE.BufferGeometry} */
   const lit = (builder) => bake(builder, lighting, occlusion).toGeometry();
+  /** The light at p, facing n, as a colour. @type {(p: number[], n: number[]) => THREE.Color} */
   const lightColor = (p, n) => {
     const c = lightAt(p, n, lighting);
     return new THREE.Color(c[0], c[1], c[2]);
   };
+  /**
+   * A mesh of the room's, named, added to its group.
+   * @type {(geometry: THREE.BufferGeometry, material: THREE.Material, meshName: string) => THREE.Mesh}
+   */
   const add = (geometry, material, meshName) => {
     const mesh = new THREE.Mesh(geometry, material);
     mesh.name = meshName;
@@ -98,10 +112,11 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
   // The walls, floor to ceiling, with the doorway and the window cut out of theirs.
   const walls = new Builder();
   const wallAlbedo = lin(colors.walls);
+  /** What each wall has cut out of it: a0 to a1 along it, y0 to y1 up it. @type {Record<Wall, { a0: number, a1: number, y0: number, y1: number }[]>} */
   const holes = { near: [{ a0: -dw / 2, a1: dw / 2, y0: 0, y1: dh }], far: [], left: [], right: [] };
   holes[win.wall].push({ a0: win.along - win.width / 2, a1: win.along + win.width / 2, y0: win.bottom, y1: win.top });
   const spans = { near: [x0, x1], far: [x0, x1], left: [z1, 0], right: [z1, 0] };
-  for (const wall of ['near', 'far', 'left', 'right']) {
+  for (const wall of /** @type {Wall[]} */ (['near', 'far', 'left', 'right'])) {
     const f = wallFrame(L, wall);
     const [a0, a1] = spans[wall];
     const cuts = [...new Set([a0, a1, ...holes[wall].flatMap((h) => [h.a0, h.a1])])].sort((p, q) => p - q);
@@ -124,6 +139,13 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
 
   // The wood: everything untextured, one mesh. A box given in a wall's frame (a, y, d) goes into the world's.
   const trim = new Builder();
+  /**
+   * @param {ReturnType<typeof wallFrame>} f the wall's frame
+   * @param {[number, number, number]} lo one corner, as (a, y, d)
+   * @param {[number, number, number]} hi the opposite one
+   * @param {number[]} [albedo]
+   * @param {string[]} [skip] the faces left out, as Builder's box
+   */
   const box = (f, lo, hi, albedo = TRIM, skip = []) => {
     const p = f.at(...lo), q = f.at(...hi);
     trim.box([Math.min(p[0], q[0]), Math.min(p[1], q[1]), Math.min(p[2], q[2])], [Math.max(p[0], q[0]), Math.max(p[1], q[1]), Math.max(p[2], q[2])], { albedo, skip });
@@ -131,7 +153,7 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
   const near = wallFrame(L, 'near');
   // The skirting, round the walls but the doorway.
   const SKIRT = 0.12, CASING = 0.1;
-  for (const wall of ['near', 'far', 'left', 'right']) {
+  for (const wall of /** @type {Wall[]} */ (['near', 'far', 'left', 'right'])) {
     const f = wallFrame(L, wall);
     const [a0, a1] = spans[wall];
     const runs = wall === 'near' ? [[a0, -dw / 2 - CASING], [dw / 2 + CASING, a1]] : [[a0, a1]];
@@ -251,7 +273,7 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
         material.map = map;
         return true;
       } catch (err) {
-        console.info(`room: no picture for ${p.id} at ${p.image} (${err?.message ?? 'it did not load'})`);
+        console.info(`room: no picture for ${p.id} at ${p.image} (${/** @type {{ message?: string }} */ (err)?.message ?? 'it did not load'})`); // an Error, or the image's error event, which has no message
         return false;
       }
     }));
@@ -274,6 +296,7 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
    * Shows the Hallway's view out of its door to here through the doorway: the first of `sources`
    * ({ views: views.json's address, id }) that can be read and checked, in place of the glow and the
    * name. Resolves to which, or null.
+   * @param {{ views: string, id: string }[]} sources
    */
   async function loadView(sources) {
     for (const source of sources) {
@@ -291,7 +314,7 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
         fallback.dispose();
         return source;
       } catch (err) {
-        console.info(`room: no view through the doorway from ${source.views} (${err.message})`);
+        console.info(`room: no view through the doorway from ${source.views} (${/** @type {{ message?: string }} */ (err).message})`); // an Error, or the picture's error event, which has no message
       }
     }
     return null;
@@ -299,7 +322,13 @@ export function buildRoom(L, { colors, skyYaw, glow, name, anisotropy = 1 }) {
 
   return {
     group, portal, panel, glass, pictures, loadView, loadPictures,
-    /** Per frame: the veil drifts, and the doorway brightens when pointed at or stood near. */
+    /**
+     * Per frame: the veil drifts, and the doorway brightens when pointed at or stood near.
+     * @param {number} time seconds, the veil's
+     * @param {number} dt seconds since the last frame
+     * @param {THREE.Vector3} head where the viewer's head is
+     * @param {boolean} hover whether the doorway is pointed at
+     */
     update(time, dt, head, hover) {
       const near = head.z > -1.6 && Math.abs(head.x) < 1.4;
       const target = hover ? 1 : near ? 0.45 : 0;
