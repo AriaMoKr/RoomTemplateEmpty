@@ -11,6 +11,8 @@
 import * as THREE from 'three';
 import { EYE } from './room.js';
 
+/** @typedef {import('./room.js').Layout} Layout */
+
 export const PREVIEW = { width: 2048, height: 1024, depth: 2.4, pictureHeight: 3.0, eye: 1.6, horizon: 0.56 };
 export const SOCIAL = { width: 1280, height: 640, fov: 60 };
 
@@ -30,7 +32,7 @@ export function previewView(p = PREVIEW, from = { x: 0, y: 0, z: -0.6 }) {
  * doorway's wall. With the window in a side wall, the side across from it, so the window is in view
  * along with the doorway; with the window in the far wall, from beside the doorway, looking at it.
  * Pure.
- * @param {object} L the room's layout (room.js layoutRoom)
+ * @param {Layout} L the room's layout (room.js layoutRoom)
  */
 export function socialView(L) {
   const inset = 0.55;
@@ -52,6 +54,13 @@ export function socialView(L) {
  * Renders the scene from `shot` (a camera) into a canvas of its own, as the screen would show it
  * (tone mapped, sRGB): the renderer is resized for it, drawn, read at once, then put back. `hide`
  * is what the viewer has in front of their eyes (the fade, the vignette).
+ * @param {THREE.WebGLRenderer} renderer
+ * @param {THREE.Scene} scene
+ * @param {THREE.Camera} camera the view's, drawn again afterwards
+ * @param {THREE.Camera} shot
+ * @param {number} width
+ * @param {number} height
+ * @param {THREE.Object3D[]} hide
  * @returns {HTMLCanvasElement}
  */
 function renderShot(renderer, scene, camera, shot, width, height, hide) {
@@ -65,7 +74,7 @@ function renderShot(renderer, scene, camera, shot, width, height, hide) {
     const out = document.createElement('canvas');
     out.width = width;
     out.height = height;
-    out.getContext('2d').drawImage(renderer.domElement, 0, 0);
+    /** @type {CanvasRenderingContext2D} */ (out.getContext('2d')).drawImage(renderer.domElement, 0, 0); // a new canvas's: never null
     return out;
   } finally {
     hide.forEach((o, i) => {
@@ -96,7 +105,14 @@ export function renderPreview(renderer, scene, camera, { hide = [], from, view =
   return renderShot(renderer, scene, camera, shot, view.width, view.height, hide);
 }
 
-/** The social picture of the room, in a canvas. */
+/**
+ * The social picture of the room, in a canvas.
+ * @param {THREE.WebGLRenderer} renderer
+ * @param {THREE.Scene} scene
+ * @param {THREE.Camera} camera
+ * @param {Layout} L the room's layout (room.js layoutRoom)
+ * @param {{ hide?: THREE.Object3D[], view?: typeof SOCIAL }} [o] what to leave out (as renderShot's), and its size and field of view
+ */
 export function renderSocial(renderer, scene, camera, L, { hide = [], view = SOCIAL } = {}) {
   const v = socialView(L);
   const shot = new THREE.PerspectiveCamera(view.fov, view.width / view.height, 0.05, 150);
