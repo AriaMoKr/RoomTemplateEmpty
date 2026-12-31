@@ -146,6 +146,9 @@ through its `tv.js`:
   from across the room, and the TV's safe margins.
 - The hint is also the view's description, which TalkBack reads. Once it has faded, it leaves the
   reading order, so TalkBack doesn't stop on an empty spot.
+- OK held is one press, on the view and in the card. Android's WebView sends a held key's repeats
+  as presses of their own, and common's remote marks them as repeats (`KeyboardEvent.repeat`)
+  before the room's own listeners get them.
 
 A room made from this template keeps the remote working if:
 
@@ -268,7 +271,7 @@ repository's name and the subtitle is the page's description word for word.
 
 `.github/workflows/pages.yml` publishes `public/` to GitHub Pages on every push to `main`, after
 the tests (tsc's checks among them), through the sites' workflow in
-[AriaMoKr/common](https://github.com/AriaMoKr/common) (`v0.8.4`, on Node 24). Every URL in the page is relative, so it works under any repository's path.
+[AriaMoKr/common](https://github.com/AriaMoKr/common) (`v0.8.5`, on Node 24). Every URL in the page is relative, so it works under any repository's path.
 
 ## License
 

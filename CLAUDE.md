@@ -143,7 +143,7 @@ Node 22 or newer; CI runs Node 24 (common's Pages workflow). It runs under MSYS2
   (a localhost URL goes over adb reverse); the empty room holds 60 fps at 1080p at a pixel ratio of
   2, the budget a room's contents can spend. Other sessions may use the same TV: don't restart its
   app under them.
-- Shared packages, pinned by tag in package.json: AriaMoKr/common (`v0.8.4`: the door contract,
+- Shared packages, pinned by tag in package.json: AriaMoKr/common (`v0.8.5`: the door contract,
   nav, access with the vignette, fade, gamepad, portal, sky, tv, controls, and the tools
   `serve.mjs`, `vendor.mjs`, `chrome.mjs`, and the Pages workflow) and AriaMoKr/layersharedsession
   (`v0.3.0`). Change them there, then move the tag here and `npm install`.
